@@ -59,6 +59,37 @@ export default function QuoteForm() {
 
         e.preventDefault();
 
+        if (
+            !form.full_name.trim() ||
+            !form.phone.trim() ||
+            !form.width_cm ||
+            !form.height_cm ||
+            !form.body_area.trim() ||
+            !form.style ||
+            !form.complexity
+            ) {
+            alert("Por favor completa todos los campos obligatorios.");
+            return;
+        }
+
+        const width = Number(form.width_cm);
+        const height = Number(form.height_cm);
+
+        if (isNaN(width) || width <= 0) {
+        alert("El ancho debe ser un número mayor a 0.");
+        return;
+        }
+
+        if (isNaN(height) || height <= 0) {
+        alert("El alto debe ser un número mayor a 0.");
+        return;
+        }
+
+        if (!/^[0-9]{7,15}$/.test(form.phone.replace(/\s/g, ""))) {
+        alert("Ingresa un teléfono válido.");
+        return;
+        }
+
         try {
 
             setLoading(true);
@@ -235,6 +266,7 @@ export default function QuoteForm() {
         >
 
             <input
+                required
                 placeholder="Nombre cliente"
                 className="w-full p-3 rounded"
                 value={form.full_name}
@@ -247,6 +279,7 @@ export default function QuoteForm() {
             />
 
             <input
+                required
                 placeholder="Teléfono"
                 className="w-full p-3 rounded"
                 value={form.phone}
@@ -295,7 +328,11 @@ export default function QuoteForm() {
             )}
 
             <input
-                placeholder="Ancho (cm)"
+                required
+                type="number"
+                min="1"
+                step="0.1"
+                placeholder="Ancho (cm) *"
                 className="w-full p-3 rounded"
                 value={form.width_cm}
                 onChange={(e) =>
@@ -307,7 +344,11 @@ export default function QuoteForm() {
             />
 
             <input
-                placeholder="Alto (cm)"
+                required
+                type="number"
+                min="1"
+                step="0.1"
+                placeholder="Alto (cm) *"
                 className="w-full p-3 rounded"
                 value={form.height_cm}
                 onChange={(e) =>
@@ -319,7 +360,8 @@ export default function QuoteForm() {
             />
 
             <input
-                placeholder="Zona del cuerpo"
+                required
+                placeholder="Zona del cuerpo *"
                 className="w-full p-3 rounded"
                 value={form.body_area}
                 onChange={(e) =>
@@ -331,6 +373,7 @@ export default function QuoteForm() {
             />
 
             <select
+                required
                 className="w-full p-3 rounded"
                 value={form.style}
                 onChange={(e) =>
@@ -355,6 +398,7 @@ export default function QuoteForm() {
             </select>
 
             <select
+                required
                 className="w-full p-3 rounded"
                 value={form.complexity}
                 onChange={(e) =>
