@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 export default function QuoteForm() {
@@ -16,6 +16,8 @@ export default function QuoteForm() {
     const [complexities, setComplexities] = useState<any[]>([]);
 
     const [preview, setPreview] = useState<string | null>(null);
+
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         loadOptions();
@@ -37,6 +39,18 @@ export default function QuoteForm() {
         setComplexities(complexityData || []);
     }
 
+    const complexityLabels: Record<string, string> = {
+        low: "Bajo",
+        medium: "Medio",
+        high: "Alto",
+    };
+
+    const complexityOrder: Record<string, number> = {
+        low: 1,
+        medium: 2,
+        high: 3,
+    };
+
     const [form, setForm] = useState({
         full_name: "",
         phone: "",
@@ -51,6 +65,29 @@ export default function QuoteForm() {
         custom_design: true,
         customer_notes: "",
     });
+
+    const handleReset = () => {
+        setForm({
+            full_name: "",
+            phone: "",
+            instagram: "",
+            width_cm: "",
+            height_cm: "",
+            body_area: "",
+            style: "",
+            complexity: "",
+            has_color: false,
+            is_coverup: false,
+            custom_design: true,
+            customer_notes: "",
+        });
+
+        setFile(null);
+        setPreview(null);
+        setResult(null);
+        setLoading(false);
+        fileInputRef.current && (fileInputRef.current.value = "");
+    };
     
 
     async function handleSubmit(
@@ -74,6 +111,11 @@ export default function QuoteForm() {
 
         const width = Number(form.width_cm);
         const height = Number(form.height_cm);
+
+        if (!file) {
+            alert("Debes subir una imagen de referencia.");
+            return;
+        }
 
         if (isNaN(width) || width <= 0) {
         alert("El ancho debe ser un número mayor a 0.");
@@ -280,6 +322,7 @@ export default function QuoteForm() {
 
             <input
                 required
+                type="number"
                 placeholder="Teléfono"
                 className="w-full p-3 rounded"
                 value={form.phone}
@@ -303,29 +346,84 @@ export default function QuoteForm() {
                 }
             />
 
-            <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                    const selected = e.target.files?.[0];
-
-                    if (!selected) return;
-
-                    setFile(selected);
-
-                    setPreview(URL.createObjectURL(selected));
-                }}
+<div className="space-y-4">
+    <label
+        htmlFor="reference-image"
+        className="
+            flex flex-col items-center justify-center
+            w-full h-40
+            border-2 border-dashed border-gray-300
+            rounded-xl
+            cursor-pointer
+            hover:border-black
+            hover:bg-gray-50
+            transition
+        "
+    >
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="w-10 h-10 mb-2 text-gray-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+        >
+            <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 0115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
             />
+        </svg>
 
-            {preview && (
-                <div className="mt-4">
-                    <img
-                        src={preview}
-                        alt="Vista previa"
-                        className="w-full rounded-xl border max-h-80 object-contain"
-                    />
-                </div>
-            )}
+        <span className="font-medium">
+            Subir imagen de referencia
+        </span>
+
+        <span className="text-sm text-gray-500 mt-1">
+            JPG, PNG o WEBP
+        </span>
+
+        {file && (
+            <span className="mt-2 text-sm font-medium text-green-600">
+                ✓ {file.name}
+            </span>
+        )}
+    </label>
+
+    <input
+        id="reference-image"
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+            const selected = e.target.files?.[0];
+
+            if (!selected) return;
+
+            setFile(selected);
+            setPreview(URL.createObjectURL(selected));
+        }}
+    />
+
+    {preview && (
+    <div className="relative">
+        <img
+            src={preview}
+            alt="Vista previa"
+            className="
+                w-full
+                rounded-xl
+                border
+                shadow-sm
+                max-h-96
+                object-contain
+            "
+        />
+
+    </div>
+)}
+</div>
 
             <input
                 required
@@ -412,26 +510,40 @@ export default function QuoteForm() {
                     Selecciona complejidad
                 </option>
 
-                {complexities.map((item) => (
+                {[...complexities]
+                    .sort(
+                    (a, b) =>
+                        complexityOrder[a.complexity] -
+                        complexityOrder[b.complexity]
+                    )
+                    .map((item) => (
                     <option
                         key={item.complexity}
                         value={item.complexity}
                     >
-                        {item.complexity}
+                        {complexityLabels[item.complexity]}
                     </option>
-                ))}
+                    ))}
             </select>
 
-            <button
-                disabled={loading}
-                className="bg-black text-white p-4 rounded w-full"
-            >
-                {
-                    loading
-                        ? "Calculando..."
-                        : "Cotizar"
-                }
-            </button>
+            <div className="flex gap-3">
+                <button
+                    type="submit"
+                    disabled={loading}
+                    className="bg-black text-white p-4 rounded flex-1"
+                >
+                    {loading ? "Calculando..." : "Cotizar"}
+                </button>
+
+                <button
+                    type="button"
+                    onClick={handleReset}
+                    disabled={loading}
+                    className="bg-gray-200 text-black p-4 rounded flex-1"
+                >
+                    Limpiar
+                </button>
+            </div>
 
             {
                 result && (
